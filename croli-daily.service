@@ -1,0 +1,12 @@
+[Unit]
+Description=Croli daily check-in and tasks
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=CROLI_ACC_DIR=%h/.config/croli-gateway/accounts
+Environment=CROLIGW_URL=http://127.0.0.1:18900
+ExecStart=/usr/bin/python3 %h/.local/share/croli-desktop/croli_daily_desktop.py
+TimeoutStartSec=14h
+StandardOutput=append:%h/.local/share/croli-desktop/daily.log
+StandardError=append:%h/.local/share/croli-desktop/daily.log

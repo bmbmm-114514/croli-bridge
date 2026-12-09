@@ -200,6 +200,77 @@ curl -s http://127.0.0.1:18900/__status | python3 -m json.tool
 
 ---
 
+## 每日签到与任务
+
+`croli_daily_desktop.py` 负责签到和日常任务，跟网关是**两套独立凭据**：
+
+| 用途 | 凭据 | 接口 |
+|---|---|---|
+| 调模型 | `csk_` + 设备私钥 | `ds.croli.net/v1/messages` |
+| 签到 / 积分 | `access_token`（Clerk OAuth） | `ds.croli.net/credits/v1/*` |
+
+所以账号文件里除了 `csk` / `devkey`，还要有 `access_token` / `refresh_token` / `expires_at`。
+
+### 命令
+
+```bash
+python3 croli_daily_desktop.py              # 常驻：08:00~20:00 随机分散执行
+python3 croli_daily_desktop.py --now        # 立即跑全部
+python3 croli_daily_desktop.py --once main  # 只跑一个账号
+python3 croli_daily_desktop.py --show       # 只看今日计划
+python3 croli_daily_desktop.py --balance    # 只看余额
+python3 croli_daily_desktop.py --login main # 重新登录（token 失效时）
+```
+
+### 每天能拿多少
+
+| 项目 | 积分 |
+|---|---|
+| 签到 `daily-checkin` | +100（连续签到有额外奖励） |
+| 首聊 `daily-first-chat` | +200 |
+| 合计 | **+300 / 天 / 账号** |
+
+首聊要先真实发一条对话，再上报 `agent_turn_completed` 事件才会结算。
+
+### 随机分散
+
+把 08:00~20:00 切成 N 段（N = 账号数），每段内随机取点，然后打乱账号顺序。
+避免多个账号同一秒打上游，这是风控敏感点。
+
+### 自动运行
+
+```bash
+mkdir -p ~/.local/share/croli-desktop
+cp croli_daily_desktop.py ~/.local/share/croli-desktop/
+cp croli-daily.service croli-daily.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now croli-daily.timer
+```
+
+`croli-daily.timer` 在 UTC 00:00（= 北京时间 08:00）唤醒一次，脚本自己等到各自时刻。
+
+### token 失效怎么办
+
+```bash
+python3 croli_daily_desktop.py --login 账号名
+```
+
+会打印一个 Clerk OAuth 链接，浏览器登录后把回调地址粘回来即可。
+PKCE 的 verifier 会落盘在 `accounts/.login-<账号>.json`，即使进程退出也能续：
+
+```bash
+python3 croli_daily_desktop.py --login-url 账号名        # 只生成链接
+python3 croli_daily_desktop.py --callback 账号名 '<url>' # 用落盘的 verifier 完成
+```
+
+### 已知限制
+
+- **csk 被封不影响签到**。模型调用和积分是两套权限，`User has been banned` 只影响前者。
+- 首聊如果网关不通，会自动改用内置签名直连上游。
+- `refresh_token` 一旦失效只能重新走 `--login`，Clerk 不会自己恢复。
+
+---
+
 ## 开机自启
 
 ### Linux（systemd user）

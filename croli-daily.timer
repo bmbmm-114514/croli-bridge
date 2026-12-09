@@ -1,0 +1,11 @@
+[Unit]
+Description=Wake Croli daily tasks at 08:00 Beijing time
+
+[Timer]
+# 08:00 CST = 00:00 UTC
+OnCalendar=*-*-* 00:00:00 UTC
+Persistent=true
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target
