@@ -1,0 +1,17 @@
+[Unit]
+Description=Croli bridge (OpenAI-compatible gateway)
+After=default.target
+
+[Service]
+Type=simple
+Environment=CROLIB_PORT=18900
+Environment=CROLI_HOME=/home/bm/.config/Croli
+Environment=CROLI_BIN=/home/bm/croli-app/resources/bin/arm64/croli-server
+ExecStart=/home/bm/croli-bridge/start.sh
+Restart=always
+RestartSec=15
+StandardOutput=append:/tmp/croli-bridge.log
+StandardError=append:/tmp/croli-bridge.log
+
+[Install]
+WantedBy=default.target
